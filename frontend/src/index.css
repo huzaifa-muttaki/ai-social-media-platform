@@ -1,0 +1,333 @@
+/* ============================================================================
+   Design System — monochrome-first, dual theme (Light / OLED Dark)
+   ----------------------------------------------------------------------------
+   • The UI is black / white / neutral gray. Color is reserved for MEANING.
+   • Gold (--ai) = AI features ONLY.
+   • Green = success, Red = error, Amber = warning.
+   • Filled buttons are monochrome (black on light / white on dark) and reserved
+     for primary actions; most buttons are ghost / outline.
+   • Legacy variable names are preserved so existing components re-theme instantly.
+   ============================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* ---- LIGHT THEME (base) -------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --bg-primary: #FAFAFA;
+  --bg-secondary: #F4F4F5;
+  --bg-card: #FFFFFF;
+  --bg-sidebar: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-2: #F4F4F5;
+  --surface-3: #ECECEE;
+
+  /* Neutral "primary" — used for emphasis, active states, filled buttons */
+  --fg: #111111;                       /* foreground / primary action bg */
+  --fg-on: #FFFFFF;                    /* text on --fg */
+  --accent: #111111;                   /* legacy alias → neutral emphasis */
+  --accent-light: #555555;
+  --accent-glow: rgba(17, 17, 17, 0.06);
+
+  /* AI accent (gold) — AI ONLY */
+  --ai: #F7DD7D;
+  --ai-strong: #E9C948;
+  --ai-ink: #6B5A16;                   /* readable gold text on light */
+  --ai-soft: #FFF7E0;
+  --ai-tint: rgba(247, 221, 125, 0.20);
+
+  /* Text */
+  --text-primary: #111111;
+  --text-secondary: #555555;
+  --text-muted: #8A8A8A;
+
+  /* Borders */
+  --border-color: #E5E5E5;
+  --border-card: #EAEAEA;
+  --border-strong: #D4D4D4;
+
+  /* Semantic status */
+  --status-ready: #1A8F5C;
+  --status-active: #1A8F5C;
+  --status-up: #1A8F5C;
+  --status-review: #B77E00;
+  --status-draft: #8A8A8A;
+  --status-danger: #D33A3F;
+  --success: #1A8F5C;
+  --warning: #B77E00;
+  --danger: #D33A3F;
+
+  /* Chart (monochrome) */
+  --chart-current: #111111;
+  --chart-previous: #D4D4D4;
+
+  /* Elevation — soft, premium */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  --ring: rgba(17, 17, 17, 0.35);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Motion */
+  --transition: 0.18s ease;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --theme-transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease, box-shadow 0.25s ease;
+
+  color-scheme: light;
+}
+
+/* ---- OLED DARK THEME ----------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg-primary: #000000;
+    --bg-secondary: #0D0D0D;
+    --bg-card: #141414;
+    --bg-sidebar: #0A0A0A;
+    --bg-input: #141414;
+    --surface: #141414;
+    --surface-2: #1B1B1B;
+    --surface-3: #242424;
+
+    --fg: #FFFFFF;
+    --fg-on: #000000;
+    --accent: #FFFFFF;
+    --accent-light: #B3B3B3;
+    --accent-glow: rgba(255, 255, 255, 0.08);
+
+    --ai: #F7DD7D;
+    --ai-strong: #F3D250;
+    --ai-ink: #F7DD7D;
+    --ai-soft: #1F1B10;
+    --ai-tint: rgba(247, 221, 125, 0.14);
+
+    --text-primary: #FFFFFF;
+    --text-secondary: #B3B3B3;
+    --text-muted: #808080;
+
+    --border-color: #2A2A2A;
+    --border-card: #242424;
+    --border-strong: #3A3A3A;
+
+    --status-ready: #35C084;
+    --status-active: #35C084;
+    --status-up: #35C084;
+    --status-review: #E0A82E;
+    --status-draft: #808080;
+    --status-danger: #F16A6E;
+    --success: #35C084;
+    --warning: #E0A82E;
+    --danger: #F16A6E;
+
+    --chart-current: #FFFFFF;
+    --chart-previous: #3A3A3A;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+
+    --ring: rgba(255, 255, 255, 0.45);
+
+    color-scheme: dark;
+  }
+}
+
+/* Explicit user choice wins over system preference. */
+:root[data-theme='dark'] {
+  --bg-primary: #000000;
+  --bg-secondary: #0D0D0D;
+  --bg-card: #141414;
+  --bg-sidebar: #0A0A0A;
+  --bg-input: #141414;
+  --surface: #141414;
+  --surface-2: #1B1B1B;
+  --surface-3: #242424;
+
+  --fg: #FFFFFF;
+  --fg-on: #000000;
+  --accent: #FFFFFF;
+  --accent-light: #B3B3B3;
+  --accent-glow: rgba(255, 255, 255, 0.08);
+
+  --ai: #F7DD7D;
+  --ai-strong: #F3D250;
+  --ai-ink: #F7DD7D;
+  --ai-soft: #1F1B10;
+  --ai-tint: rgba(247, 221, 125, 0.14);
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #B3B3B3;
+  --text-muted: #808080;
+
+  --border-color: #2A2A2A;
+  --border-card: #242424;
+  --border-strong: #3A3A3A;
+
+  --status-ready: #35C084;
+  --status-active: #35C084;
+  --status-up: #35C084;
+  --status-review: #E0A82E;
+  --status-draft: #808080;
+  --status-danger: #F16A6E;
+  --success: #35C084;
+  --warning: #E0A82E;
+  --danger: #F16A6E;
+
+  --chart-current: #FFFFFF;
+  --chart-previous: #3A3A3A;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+
+  --ring: rgba(255, 255, 255, 0.45);
+
+  color-scheme: dark;
+}
+
+/* ---- Reset --------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; width: 100%; }
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle theme cross-fade — scoped to color props so transforms stay snappy. */
+body,
+a, button, input, textarea, select,
+[class*='card'], [class*='sidebar'], [class*='topbar'],
+[class*='modal'], [class*='panel'], [class*='menu'], .card, .btn {
+  transition: var(--theme-transition);
+}
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; outline: none; background: none; color: inherit; }
+input, textarea, select { font-family: inherit; border: none; outline: none; background: none; color: inherit; }
+ul, ol { list-style: none; }
+
+h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
+
+/* ---- Accessibility: visible focus --------------------------------------- */
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+
+/* ============================================================================
+   Reusable UI primitives
+   ============================================================================ */
+
+/* Buttons — ghost by default; filled reserved for primary actions. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 9px 16px; font-size: 14px; font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  transition: background-color var(--transition), border-color var(--transition),
+              transform var(--transition), color var(--transition), box-shadow var(--transition);
+  white-space: nowrap;
+}
+.btn:active { transform: translateY(0.5px) scale(0.99); }
+.btn--sm { padding: 6px 12px; font-size: 13px; border-radius: var(--radius-sm); }
+.btn--lg { padding: 12px 22px; font-size: 15px; }
+
+.btn--filled { background: var(--fg); color: var(--fg-on); }
+.btn--filled:hover { opacity: 0.88; }
+
+.btn--outline { border-color: var(--border-strong); color: var(--text-primary); }
+.btn--outline:hover { background: var(--surface-2); border-color: var(--text-muted); }
+
+.btn--ghost { color: var(--text-secondary); }
+.btn--ghost:hover { background: var(--surface-2); color: var(--text-primary); }
+
+.btn--ai { background: var(--ai); color: #1A1608; font-weight: 600; }
+.btn--ai:hover { background: var(--ai-strong); }
+
+.btn--danger { border-color: transparent; background: var(--danger); color: #fff; }
+.btn--danger:hover { opacity: 0.9; }
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Cards — soft shadow, subtle hover lift. */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-5);
+}
+.card--interactive { transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out); }
+.card--interactive:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+
+/* Badges / pills — neutral by default; colored ones carry meaning. */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; font-size: 12px; font-weight: 500;
+  border-radius: 999px; border: 1px solid var(--border-color);
+  color: var(--text-secondary); background: var(--surface-2);
+}
+.badge--ai { background: var(--ai-tint); border-color: transparent; color: var(--ai-ink); }
+.badge--success { background: transparent; border-color: color-mix(in srgb, var(--success) 40%, transparent); color: var(--success); }
+.badge--danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
+.badge--warning { background: transparent; border-color: color-mix(in srgb, var(--warning) 40%, transparent); color: var(--warning); }
+
+/* Inputs */
+.input {
+  width: 100%; padding: 10px 14px; font-size: 14px;
+  color: var(--text-primary); background: var(--bg-input);
+  border: 1px solid var(--border-color); border-radius: var(--radius-md);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.input::placeholder { color: var(--text-muted); }
+.input:focus { border-color: var(--text-muted); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+/* Layout helper */
+.container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 var(--space-5); }
+
+/* ---- Scroll-reveal primitive (animate once) ----------------------------- */
+.reveal {
+  opacity: 0; transform: translateY(18px);
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  will-change: opacity, transform;
+}
+.reveal.is-visible { opacity: 1; transform: none; }
+.reveal.reveal--d1 { transition-delay: 0.06s; }
+.reveal.reveal--d2 { transition-delay: 0.12s; }
+.reveal.reveal--d3 { transition-delay: 0.18s; }
+.reveal.reveal--d4 { transition-delay: 0.24s; }
+
+/* ---- Skeleton shimmer --------------------------------------------------- */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease infinite;
+  border-radius: var(--radius-sm);
+}
+@keyframes skeleton-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* ---- Reduced motion ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}

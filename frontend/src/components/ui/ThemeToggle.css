@@ -1,0 +1,33 @@
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-secondary);
+  transition: color var(--transition), background-color var(--transition),
+              border-color var(--transition), transform var(--transition);
+}
+
+.theme-toggle:hover {
+  color: var(--text-primary);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.theme-toggle:active {
+  transform: scale(0.94);
+}
+
+.theme-toggle__icon {
+  display: inline-flex;
+  animation: theme-icon-in 0.25s var(--ease-out);
+}
+
+@keyframes theme-icon-in {
+  from { opacity: 0; transform: rotate(-30deg) scale(0.8); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}

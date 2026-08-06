@@ -1,0 +1,42 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg-primary);
+}
+
+.layout__main {
+  flex: 1;
+  margin-left: 68px; /* collapsed sidebar rail width */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-width: 0;
+  transition: margin-left 0.24s var(--ease-out);
+}
+
+.layout__content {
+  flex: 1;
+  padding: var(--space-6) var(--space-6);
+  overflow-y: auto;
+}
+
+/* Dim overlay behind the mobile drawer */
+.layout__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  animation: overlay-in 0.2s ease;
+}
+@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 768px) {
+  .layout__main {
+    margin-left: 0;
+  }
+  .layout__content {
+    padding: var(--space-5) var(--space-4);
+  }
+}
