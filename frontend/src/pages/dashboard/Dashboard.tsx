@@ -24,7 +24,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import Reveal from '../../components/ui/Reveal';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import './Dashboard.css';
 
 /* ── Static presentation data ── */
@@ -96,6 +96,10 @@ export default function Dashboard() {
   const [insightData, setInsightData] = useState<InsightData | null>(null);
   const [insightLoading, setInsightLoading] = useState(false);
   const [insightError, setInsightError] = useState<string | null>(null);
+  // Guards against duplicate in-flight requests from the same mount — e.g.
+  // React StrictMode's dev-mode double effect invocation. A ref (not state)
+  // so the check is synchronous and immediate, with no render/batching delay.
+  const insightFetchInFlightRef = useRef(false);
 
   const firstName =
     user?.user_metadata?.full_name?.split(' ')[0] ||
@@ -106,6 +110,11 @@ export default function Dashboard() {
 
   const fetchInsight = useCallback(async (force = false) => {
     if (!user) return;
+    // Skip if a request is already in flight for this mount — prevents
+    // StrictMode's double-invoke (and any other rapid double-call) from
+    // issuing two overlapping dashboard-insight requests.
+    if (insightFetchInFlightRef.current) return;
+    insightFetchInFlightRef.current = true;
     setInsightLoading(true);
     setInsightError(null);
     try {
@@ -127,6 +136,7 @@ export default function Dashboard() {
       setInsightData(null);
     } finally {
       setInsightLoading(false);
+      insightFetchInFlightRef.current = false;
     }
   }, [user]);
 

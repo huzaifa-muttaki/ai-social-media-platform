@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -65,6 +65,25 @@ function getPlatformGradient(platform: string): string {
 
 const Hashtag = Mention.extend({ name: 'hashtag' });
 
+// Identity key for "is this the same selected media" — used to scope the
+// generated-caption cache below so a result is never reused across files.
+function getMediaKey(file: File | undefined): string | null {
+  if (!file) return null;
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+// Same pattern Dashboard.tsx uses for /api/ai/dashboard-insight: fetch a
+// fresh session token per request and attach it as a Bearer header, so the
+// backend can attribute the Gemini call to a real authenticated user for
+// ai_usage logging. A missing/expired session yields no header — the
+// backend already treats that as "don't log usage" without blocking the
+// request, so this doesn't change what these buttons do for the user.
+async function getAuthHeader(): Promise<Record<string, string>> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export default function Publish() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -121,6 +140,16 @@ export default function Publish() {
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [mediaPreviews, setMediaPreviews] = useState<string[]>([]);
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
+
+  // Generate-caption/hashtags result cache, scoped to the media it was
+  // generated from — lets "Generate Caption" and "Generate Hashtags" share
+  // one Gemini call instead of each triggering a full re-upload + re-call.
+  // Session-only (refs, not persisted) and never reused across a media swap.
+  const captionCacheRef = useRef<{ key: string; result: { caption: string; hashtags: string } } | null>(null);
+  // Synchronous in-flight guard: a second click (rapid double-click, or the
+  // other button clicked moments later for the same media) awaits this
+  // instead of starting a second Gemini call.
+  const captionGenerationPromiseRef = useRef<{ key: string; promise: Promise<{ caption: string; hashtags: string } | null> } | null>(null);
   const [scheduledAt, setScheduledAt] = useState<string>(''); // ISO string from datetime-local
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
@@ -192,9 +221,10 @@ export default function Publish() {
     const formData = new FormData();
     formData.append('media', mediaFiles[0]);
     try {
+      const authHeader = await getAuthHeader();
       const response = await fetch(`${API_URL}/api/ai/generate-caption`, {
         method: 'POST',
-        headers: { 'ngrok-skip-browser-warning': 'true' },
+        headers: { 'ngrok-skip-browser-warning': 'true', ...authHeader },
         body: formData,
       });
       if (!response.ok) {
@@ -209,6 +239,53 @@ export default function Publish() {
     }
   };
 
+  // Invalidate the caption/hashtags cache whenever the selected media
+  // changes (new upload, removal, reorder) — a result is only ever reused
+  // for the exact media it was generated from.
+  const currentMediaKey = getMediaKey(mediaFiles[0]);
+  useEffect(() => {
+    captionCacheRef.current = null;
+    captionGenerationPromiseRef.current = null;
+  }, [currentMediaKey]);
+
+  // Shared entry point for both the "Generate Caption" and "Generate
+  // Hashtags" buttons. One Gemini call already returns both fields, so:
+  //  - a cached result for the current media is reused with zero calls
+  //  - a request already in flight for the current media is awaited
+  //    instead of starting a second one (covers rapid double-clicks and
+  //    the two buttons being clicked back-to-back for the same media)
+  //  - otherwise callGenerateCaption() runs exactly once, and its result
+  //    is cached for subsequent reuse
+  const getOrGenerateCaptionResult = async (): Promise<{ caption: string; hashtags: string } | null> => {
+    const key = currentMediaKey;
+
+    if (key && captionCacheRef.current?.key === key) {
+      return captionCacheRef.current.result;
+    }
+
+    if (key && captionGenerationPromiseRef.current?.key === key) {
+      return captionGenerationPromiseRef.current.promise;
+    }
+
+    const promise = callGenerateCaption()
+      .then((result) => {
+        if (result && key) {
+          captionCacheRef.current = { key, result };
+        }
+        return result;
+      })
+      .finally(() => {
+        if (key && captionGenerationPromiseRef.current?.key === key) {
+          captionGenerationPromiseRef.current = null;
+        }
+      });
+
+    if (key) {
+      captionGenerationPromiseRef.current = { key, promise };
+    }
+    return promise;
+  };
+
   // Converts 0–100 slider to a tone label sent to Gemini
   const getToneLabel = (val: number) => {
     if (val <= 25) return 'formal';
@@ -221,9 +298,10 @@ export default function Publish() {
     const caption = editor?.getText() || '';
     if (!caption.trim()) { alert('Please write a caption first'); return null; }
     try {
+      const authHeader = await getAuthHeader();
       const res = await fetch(`${API_URL}/api/ai/rewrite`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true', ...authHeader },
         body: JSON.stringify({ caption, tone: getToneLabel(toneValue), variant }),
       });
       if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'Failed'); }
@@ -240,9 +318,10 @@ export default function Publish() {
     const caption = editor?.getText() || '';
     if (!caption.trim()) { alert('Please write a caption first'); return null; }
     try {
+      const authHeader = await getAuthHeader();
       const res = await fetch(`${API_URL}/api/ai/adapt`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true', ...authHeader },
         body: JSON.stringify({ caption, platform: selectedPlatformAdapt }),
       });
       if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'Failed'); }
@@ -260,9 +339,10 @@ export default function Publish() {
     if (!caption.trim()) { alert('Please write a caption first'); return; }
     setIsAnalyzing(true);
     try {
+      const authHeader = await getAuthHeader();
       const res = await fetch(`${API_URL}/api/ai/analyze`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true', ...authHeader },
         body: JSON.stringify({ caption, hashtags: postHashtags }),
       });
       if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'Failed'); }
@@ -282,9 +362,10 @@ export default function Publish() {
     if (!caption.trim()) { alert('Please write a caption first'); return; }
     setIsOptimizing(true);
     try {
+      const authHeader = await getAuthHeader();
       const res = await fetch(`${API_URL}/api/ai/optimize`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true', ...authHeader },
         body: JSON.stringify({ caption, hashtags: postHashtags, context: additionalContext, platform: selectedPlatformAdapt }),
       });
       if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'Failed'); }
@@ -786,7 +867,7 @@ export default function Publish() {
                 onClick={async () => {
                   setIsGeneratingCaption(true);
                   try {
-                    const result = await callGenerateCaption();
+                    const result = await getOrGenerateCaptionResult();
                     if (result) {
                       editor?.commands.setContent(result.caption);
                       setContent(result.caption);
@@ -913,7 +994,7 @@ export default function Publish() {
                 onClick={async () => {
                   setIsGeneratingHashtags(true);
                   try {
-                    const result = await callGenerateCaption();
+                    const result = await getOrGenerateCaptionResult();
                     if (result) {
                       setPostHashtags(result.hashtags);
                     }
